@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>State Economics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4527a0;
+            --primary-light: #7953d2;
+            --primary-dark: #000070;
+            --secondary-color: #00897b;
+            --secondary-light: #4ebaaa;
+            --secondary-dark: #005b4f;
+            --accent-color: #ff6e40;
+            --accent-light: #ffa06d;
+            --accent-dark: #c53d13;
+            --background-color: #f5f7fa;
+            --card-color: #ffffff;
+            --text-color: #333333;
+            --text-light: #666666;
+            --border-color: #e0e0e0;
+            --success-color: #43a047;
+            --warning-color: #ffb300;
+            --danger-color: #e53935;
+            --info-color: #039be5;
+            --tn-color: #4527a0;
+            --ka-color: #00897b;
+            --mh-color: #e53935;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            color: white;
+            position: relative;
+        }
+        
+        .dashboard-header h1 {
+            margin: 0;
+            font-size: 2.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .dashboard-header p {
+            margin-top: 15px;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .year-display {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .dashboard-card {
+            background-color: var(--card-color);
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .dashboard-card h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 1.6rem;
+            font-weight: 600;
+            border-bottom: 2px solid var(--primary-light);
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+            flex-grow: 1;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .full-width .chart-container {
+            height: 400px;
+        }
+        
+        .chart-explanation {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: rgba(69, 39, 160, 0.05);
+            border-left: 4px solid var(--primary-color);
+            border-radius: 0 8px 8px 0;
+            font-size: 0.95rem;
+            color: var(--text-color);
+        }
+        
+        .chart-explanation h4 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+        
+        .chart-explanation p {
+            margin: 0;
+        }
+        
+        .chart-explanation .highlight {
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 0 10px 5px 0;
+        }
+        
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            margin-right: 5px;
+            border-radius: 3px;
+        }
+        
+        .data-source {
+            text-align: center;
+            margin-top: 40px;
+            padding: 15px;
+            font-size: 0.95rem;
+            color: var(--text-light);
+            background-color: var(--card-color);
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .filters {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            background-color: var(--card-color);
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .filter-group {
+            margin: 0 20px 10px 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .filter-group label {
+            margin-right: 10px;
+            font-weight: 500;
+            color: var(--primary-color);
+        }
+        
+        select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--card-color);
+            font-family: inherit;
+            color: var(--text-color);
+            font-size: 0.95rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        select:hover, select:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 2px 8px rgba(69, 39, 160, 0.15);
+            outline: none;
+        }
+        
+        .state-section {
+            margin-bottom: 30px;
+        }
+        
+        .state-header {
+            background: linear-gradient(to right, var(--primary-light), var(--primary-color));
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .state-header h3 {
+            margin: 0;
+            font-size: 1.4rem;
+        }
+        
+        .tn-header {
+            background: linear-gradient(to right, #7953d2, #4527a0);
+        }
+        
+        .mh-header {
+            background: linear-gradient(to right, #ef5350, #e53935);
+        }
+        
+        .ka-header {
+            background: linear-gradient(to right, #4ebaaa, #00897b);
+        }
+        
+        .key-insight {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 5px 12px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .dashboard-footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .metric-highlight {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .metric-card {
+            flex: 1;
+            background-color: var(--card-color);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 0 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+        }
+        
+        .metric-card h4 {
+            margin: 0 0 10px 0;
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+        
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .metric-card.tn .metric-value {
+            color: var(--tn-color);
+        }
+        
+        .metric-card.mh .metric-value {
+            color: var(--mh-color);
+        }
+        
+        .metric-card.ka .metric-value {
+            color: var(--ka-color);
+        }
+        
+        .metric-card.active {
+            border: 3px solid var(--accent-color);
+        }
+        
+        .map-container {
+            position: relative;
+            height: 500px;
+            width: 100%;
+            background-color: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .map-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+        
+        .map-legend {
+            margin-top: 10px;
+        }
+        
+        .map-legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .map-legend-color {
+            width: 12px;
+            height: 12px;
+            margin-right: 8px;
+            border-radius: 50%;
+        }
+        
+        .map-tooltip {
+            position: absolute;
+            background-color: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 20;
+            font-size: 0.9rem;
+            max-width: 200px;
+        }
+        
+        .map-tooltip h4 {
+            margin: 0 0 5px 0;
+            font-size: 1rem;
+        }
+        
+        .map-tooltip p {
+            margin: 0;
+        }
+        
+        .interactive-hint {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+        }
+        
+        .interactive-hint i {
+            margin-right: 5px;
+        }
+        
+        .state-filter-buttons {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .state-filter-button {
+            padding: 8px 15px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 20px;
+            background-color: #e0e0e0;
+            color: var(--text-color);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .state-filter-button.active {
+            color: white;
+        }
+        
+        .state-filter-button.tn {
+            border: 2px solid var(--tn-color);
+        }
+        
+        .state-filter-button.tn.active {
+            background-color: var(--tn-color);
+        }
+        
+        .state-filter-button.mh {
+            border: 2px solid var(--mh-color);
+        }
+        
+        .state-filter-button.mh.active {
+            background-color: var(--mh-color);
+        }
+        
+        .state-filter-button.ka {
+            border: 2px solid var(--ka-color);
+        }
+        
+        .state-filter-button.ka.active {
+            background-color: var(--ka-color);
+        }
+        
+        .state-filter-button.all {
+            border: 2px solid var(--primary-color);
+        }
+        
+        .state-filter-button.all.active {
+            background-color: var(--primary-color);
+        }
+        
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metric-highlight {
+                flex-direction: column;
+            }
+            
+            .metric-card {
+                margin: 0 0 15px 0;
+            }
+        }
+        
+        /* Dark mode styles */
+        body.dark-mode {
+            --background-color: #121212;
+            --card-color: #1e1e1e;
+            --text-color: white;
+            --text-light: #cccccc;
+            --border-color: #333;
+            --primary-light: #985eff;
+            --primary-dark: #3700b3;
+        }
+        
+        body.dark-mode .dashboard-header {
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
+        }
+        
+        body.dark-mode canvas {
+            background-color: #1e1e1e !important;
+        }
+        
+        body.dark-mode .chart-explanation {
+            background-color: rgba(69, 39, 160, 0.1);
+        }
+        
+        body.dark-mode .chart-explanation .highlight {
+            color: #bb86fc;
+        }
+        
+        body.dark-mode .interactive-hint {
+            background-color: rgba(30, 30, 30, 0.8);
+            color: #bb86fc;
+        }
+        
+        body.dark-mode select {
+            background-color: #2d2d2d;
+            color: white;
+            border-color: #444;
+        }
+        
+        body.dark-mode select:hover, body.dark-mode select:focus {
+            border-color: var(--primary-light);
+        }
+        
+        body.dark-mode .state-filter-button:not(.active) {
+            background-color: #2d2d2d;
+            color: white;
+        }
+        
+        body.dark-mode .data-source {
+            background-color: #1e1e1e;
+            color: #cccccc;
+        }
+        
+        body.dark-mode .filters {
+            background-color: #1e1e1e;
+        }
+        
+        body.dark-mode .filter-group label {
+            color: #bb86fc;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <button id="theme-toggle" style="position: absolute; top: 20px; left: 30px; padding: 8px 15px; border-radius: 20px; border: none; cursor: pointer; background-color: white; color: black; font-weight: bold;">
+                🌙 Dark Mode
+            </button>
+            <h1>State Economic Development Dashboard</h1>
+            <p>Comparative analysis of Tamil Nadu, Karnataka, and Maharashtra</p>
+            <div class="year-display">2023-2024</div>
+        </div>
+        
+        <div class="state-filter-buttons">
+            <button class="state-filter-button all active" data-state="all">All States</button>
+            <button class="state-filter-button tn" data-state="Tamil Nadu">Tamil Nadu</button>
+            <button class="state-filter-button mh" data-state="Maharashtra">Maharashtra</button>
+            <button class="state-filter-button ka" data-state="Karnataka">Karnataka</button>
+        </div>
+        
+        <div class="metric-highlight">
+            <div class="metric-card tn" data-state="Tamil Nadu">
+                <h4>Tamil Nadu GDP Growth</h4>
+                <div class="metric-value">13.71%</div>
+            </div>
+            <div class="metric-card mh" data-state="Maharashtra">
+                <h4>Maharashtra GDP Growth</h4>
+                <div class="metric-value">13.30%</div>
+            </div>
+            <div class="metric-card ka" data-state="Karnataka">
+                <h4>Karnataka GDP Growth</h4>
+                <div class="metric-value">8.30%</div>
+            </div>
+        </div>
+        
+        <div class="filters">
+            <div class="filter-group">
+                <label for="metric-filter">Primary Metric:</label>
+                <select id="metric-filter">
+                    <option value="gdp" selected>GDDP</option>
+                    <option value="pci">Per Capita Income</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="dashboard-grid">
+            <div class="dashboard-card" data-states="all">
+                <div class="interactive-hint">
+                    <i>🔍</i> Click on chart elements for details
+                </div>
+                <h2>Sectoral Composition</h2>
+                <div class="chart-container">
+                    <canvas id="sectoral-chart"></canvas>
+                </div>
+                <div class="chart-explanation">
+                    <h4>Key Insights:</h4>
+                    <p>Tamil Nadu demonstrates a <span class="highlight">balanced economic structure</span> with the highest manufacturing percentage (33.37%) among the three states, while maintaining strong services (53.63%). In contrast, Maharashtra and Karnataka are more services-oriented (70% and 67% respectively). This balanced approach contributes to Tamil Nadu's overall economic resilience and stability.</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card" data-states="all">
+                <div class="interactive-hint">
+                    <i>🔍</i> Click on chart elements for details
+                </div>
+                <h2>District Economic Inequality</h2>
+                <div class="chart-container">
+                    <canvas id="inequality-chart"></canvas>
+                </div>
+                <div class="chart-explanation">
+                    <h4>Key Insights:</h4>
+                    <p>The Gini coefficient measures inequality (lower is better). Tamil Nadu shows <span class="highlight">lower GDDP inequality</span> (0.4245) than Karnataka (0.5054) and Maharashtra (0.5523), indicating more balanced development across districts. This demonstrates Tamil Nadu's success in distributing economic growth more evenly throughout the state rather than concentrating it in a few urban centers.</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card full-width" data-states="all">
+                <div class="interactive-hint">
+                    <i>🔍</i> Click on chart elements for details
+                </div>
+                <h2>Top 7 Districts by Economic Performance</h2>
+                
+                <div class="state-section" data-state="Tamil Nadu">
+                    <div class="state-header tn-header">
+                        <h3>Tamil Nadu <span class="key-insight">More balanced district contribution</span></h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="tn-districts-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="state-section" data-state="Maharashtra">
+                    <div class="state-header mh-header">
+                        <h3>Maharashtra <span class="key-insight">High concentration in Mumbai-Thane-Pune</span></h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="mh-districts-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="state-section" data-state="Karnataka">
+                    <div class="state-header ka-header">
+                        <h3>Karnataka <span class="key-insight">Heavily dependent on Bangalore Urban</span></h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ka-districts-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-explanation">
+                    <h4>Key Insights:</h4>
+                    <p>This visualization reveals the economic contribution of the top 7 districts in each state. Tamil Nadu shows a more <span class="highlight">distributed economic development pattern</span> with multiple districts contributing significantly. In contrast, Karnataka is heavily dependent on Bangalore Urban (which contributes nearly 40% of state GDDP), while Maharashtra shows high concentration in the Mumbai-Thane-Pune region. Tamil Nadu's model demonstrates more inclusive growth across multiple economic centers.</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card" data-states="all">
+                <div class="interactive-hint">
+                    <i>🔍</i> Click on chart elements for details
+                </div>
+                <h2>Economic Indicators</h2>
+                <div class="chart-container">
+                    <canvas id="economic-chart"></canvas>
+                </div>
+                <div class="chart-explanation">
+                    <h4>Key Insights:</h4>
+                    <p>Tamil Nadu shows strong economic fundamentals with high per capita income (₹350,695) and the highest GDP growth rate (13.71%) among the three states. While Maharashtra leads in per capita income (₹355,692), Tamil Nadu's growth rate indicates <span class="highlight">stronger economic momentum</span>. This suggests Tamil Nadu's development model is not only creating wealth but doing so at an accelerating pace.</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card" data-states="all">
+                <div class="interactive-hint">
+                    <i>🔍</i> Click on chart elements for details
+                </div>
+                <h2>Infrastructure Development</h2>
+                <div class="chart-container">
+                    <canvas id="infrastructure-chart"></canvas>
+                </div>
+                <div class="chart-explanation">
+                    <h4>Key Insights:</h4>
+                    <p>This radar chart compares infrastructure metrics across states. Tamil Nadu demonstrates 
+                    <span class="font-semibold">balanced infrastructure development</span> featuring a robust
+                    railway network of (5,952 km) and a road network of (261,000 km). This positions Tamil Nadu
+                    as having the highest railway network and the third-highest road network in India, 
+                    following Uttar Pradesh and Maharashtra. The state has made significant infrastructure
+                    investments amounting to ₹2.4 billion. While Maharashtra leads in terms of road network, 
+                    Tamil Nadu's comprehensive infrastructure provides a strong foundation for sustained 
+                    economic growth across multiple sectors and regions.</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card full-width" data-states="all">
+                <div class="interactive-hint">
+                    <i>🔍</i> Click on chart elements for details
+                </div>
+                <h2>Tax Revenue vs Infrastructure Investment</h2>
+                <div class="chart-container">
+                    <canvas id="revenue-investment-chart"></canvas>
+                </div>
+                <div class="chart-explanation">
+                    <h4>Key Insights:</h4>
+                    <p>This chart compares each state's tax revenue with their infrastructure investment. Tamil Nadu demonstrates <span class="highlight">efficient resource allocation</span> with a balanced ratio of tax revenue (₹195,173 Cr) to infrastructure investment (₹2.4 billion). Maharashtra collects the highest tax revenue (₹298,181 Cr) and invests the most in infrastructure (₹3.78 billion), while Karnataka shows a more conservative approach with lower tax collection and proportionally lower investment.</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-card full-width" data-states="all">
+                <div class="interactive-hint">
+                    <i>🔍</i> Click on chart elements for details
+                </div>
+                <h2>Urbanization and Industrial Development</h2>
+                <div class="chart-container">
+                    <canvas id="urbanization-chart"></canvas>
+                </div>
+                <div class="chart-explanation">
+                    <h4>Key Insights:</h4>
+                    <p>Tamil Nadu demonstrates an optimal balance with 60% urbanization rate and the highest number of industries (39,512) among compared states. While Maharashtra has higher urbanization (70%), Tamil Nadu's <span class="highlight">industrial density combined with moderate urbanization</span> has created a robust economic ecosystem that avoids the problems of over-urbanization while maintaining strong industrial output. This balance between urbanization and industrialization is a model that other states could learn from.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="data-source">
+            Data Source: State Economic Survey 2023-2024 | Analysis based on GDDP, Per Capita Income, and Sectoral Contribution
+        </div>
+        
+        <div class="dashboard-footer">
+            <p>© 2025 State Economic Analysis Project | Developed for comparative economic analysis</p>
+        </div>
+    </div>
+
+    <script>
+        // Register Chart.js plugins
+        Chart.register(ChartDataLabels);
+        
+        // State data
+        const stateIndicators = {
+            "Tamil Nadu": {
+                "No. of Industries": 39512,
+                "Agriculture (%)": 13,
+                "Manufacturing (%)": 33.37,
+                "Services (%)": 53.63,
+                "Per Capita Income (₹)": 350695,
+                "Own Tax Revenue (₹ Cr)": 195173,
+                "Urbanization Rate (%)": 60,
+                "Road Network (km)": 261000,
+                "Railway Network (km)": 5952,
+                "Operational Airports": 8,
+                "Exports (USD Billion)": 43.6,
+                "Infrastructure Investment (Billion)": 2.4,
+                "GDP Growth Rate": 0.1371
+            },
+            "Karnataka": {
+                "No. of Industries": 17284,
+                "Agriculture (%)": 13,
+                "Manufacturing (%)": 20,
+                "Services (%)": 67,
+                "Per Capita Income (₹)": 332926,
+                "Own Tax Revenue (₹ Cr)": 98000,
+                "Urbanization Rate (%)": 45,
+                "Road Network (km)": 152489,
+                "Railway Network (km)": 4089,
+                "Operational Airports": 9,
+                "Exports (USD Billion)": 26.6,
+                "Infrastructure Investment (Billion)": 1.15,
+                "GDP Growth Rate": 0.083
+            },
+            "Maharashtra": {
+                "No. of Industries": 38693,
+                "Agriculture (%)": 12,
+                "Manufacturing (%)": 18,
+                "Services (%)": 70,
+                "Per Capita Income (₹)": 355692,
+                "Own Tax Revenue (₹ Cr)": 298181,
+                "Urbanization Rate (%)": 70,
+                "Road Network (km)": 267452,
+                "Railway Network (km)": 5987,
+                "Operational Airports": 10,
+                "Exports (USD Billion)": 67.2,
+                "Infrastructure Investment (Billion)": 3.78,
+                "GDP Growth Rate": 0.133
+            }
+        };
+
+        // District data
+        const districtData = {
+            "Karnataka": [
+                { "District": "Bangalore Urban", "GDDP Current Prices (Cr.)": 998659, "Per Capita Income (Rs.)": 738910 },
+                { "District": "Dakshina Kannada", "GDDP Current Prices (Cr.)": 137746, "Per Capita Income (Rs.)": 556059 },
+                { "District": "Belagavi", "GDDP Current Prices (Cr.)": 99067, "Per Capita Income (Rs.)": 162987 },
+                { "District": "Tumakuru", "GDDP Current Prices (Cr.)": 92157, "Per Capita Income (Rs.)": 302707 },
+                { "District": "Mysuru", "GDDP Current Prices (Cr.)": 88717, "Per Capita Income (Rs.)": 239296 },
+                { "District": "Shivamogga", "GDDP Current Prices (Cr.)": 70363, "Per Capita Income (Rs.)": 349177 },
+                { "District": "Udupi", "GDDP Current Prices (Cr.)": 67503, "Per Capita Income (Rs.)": 533469 }
+            ],
+            "Tamil Nadu": [
+                { "District": "Chennai", "GDDP Current Prices (Cr.)": 327114, "Per Capita Income (Rs.)": 661616 },
+                { "District": "Chengalpattu", "GDDP Current Prices (Cr.)": 229585, "Per Capita Income (Rs.)": 844103 },
+                { "District": "Thiruvallur", "GDDP Current Prices (Cr.)": 193169, "Per Capita Income (Rs.)": 486974 },
+                { "District": "Coimbatore", "GDDP Current Prices (Cr.)": 171810, "Per Capita Income (Rs.)": 466953 },
+                { "District": "Thiruppur", "GDDP Current Prices (Cr.)": 131505, "Per Capita Income (Rs.)": 498557 },
+                { "District": "Salem", "GDDP Current Prices (Cr.)": 106396, "Per Capita Income (Rs.)": 287175 },
+                { "District": "Kancheepuram", "GDDP Current Prices (Cr.)": 104476, "Per Capita Income (Rs.)": 841827 }
+            ],
+            "Maharashtra": [
+                { "District": "Mumbai", "GDDP Current Prices (Cr.)": 801322, "Per Capita Income (Rs.)": 455767 },
+                { "District": "Thane", "GDDP Current Prices (Cr.)": 590676, "Per Capita Income (Rs.)": 390726 },
+                { "District": "Pune", "GDDP Current Prices (Cr.)": 468791, "Per Capita Income (Rs.)": 374257 },
+                { "District": "Nagpur", "GDDP Current Prices (Cr.)": 202438, "Per Capita Income (Rs.)": 322927 },
+                { "District": "Nashik", "GDDP Current Prices (Cr.)": 195406, "Per Capita Income (Rs.)": 249000 },
+                { "District": "Kolhapur", "GDDP Current Prices (Cr.)": 138467, "Per Capita Income (Rs.)": 282297 },
+                { "District": "Solapur", "GDDP Current Prices (Cr.)": 137443, "Per Capita Income (Rs.)": 253088 }
+            ]
+        };
+
+        // Gini coefficients
+        const giniData = {
+            "Karnataka": { "GDDP Gini": 0.5054, "PCI Gini": 0.2414 },
+            "Tamil Nadu": { "GDDP Gini": 0.4245, "PCI Gini": 0.2333 },
+            "Maharashtra": { "GDDP Gini": 0.5523, "PCI Gini": 0.1763 }
+        };
+
+        // Chart colors
+        const colors = {
+            tnColor: 'rgba(69, 39, 160, 0.8)',
+            tnColorLight: 'rgba(121, 83, 210, 0.8)',
+            kaColor: 'rgba(0, 137, 123, 0.8)',
+            kaColorLight: 'rgba(78, 186, 170, 0.8)',
+            mhColor: 'rgba(229, 57, 53, 0.8)',
+            mhColorLight: 'rgba(239, 83, 80, 0.8)',
+            agriculture: 'rgba(255, 179, 0, 0.8)',
+            manufacturing: 'rgba(3, 155, 229, 0.8)',
+            services: 'rgba(156, 39, 176, 0.8)'
+        };
+
+        // Global chart instances
+        let charts = {};
+        
+        // Active state filter
+        let activeStateFilter = 'all';
+        
+        // Dark mode state
+        let isDarkMode = false;
+
+        // Initialize charts when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize all charts
+            createSectoralChart();
+            createInequalityChart();
+            createDistrictsCharts();
+            createEconomicChart();
+            createInfrastructureChart();
+            createRevenueInvestmentChart();
+            createUrbanizationChart();
+            
+            // Add event listeners for filters
+            document.getElementById('metric-filter').addEventListener('change', function() {
+                createDistrictsCharts();
+                updateMetricCards(this.value);
+            });
+            
+            // Add event listeners for state filter buttons
+            document.querySelectorAll('.state-filter-button').forEach(button => {
+                button.addEventListener('click', function() {
+                    const state = this.dataset.state;
+                    filterDashboardByState(state);
+                    
+                    // Update active button
+                    document.querySelectorAll('.state-filter-button').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            
+            // Add event listeners for metric cards
+            document.querySelectorAll('.metric-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const state = this.dataset.state;
+                    filterDashboardByState(state);
+                    
+                    // Update active button
+                    document.querySelectorAll('.state-filter-button').forEach(btn => {
+                        if (btn.dataset.state === state) {
+                            btn.classList.add('active');
+                        } else {
+                            btn.classList.remove('active');
+                        }
+                    });
+                    
+                    // Highlight the clicked card
+                    document.querySelectorAll('.metric-card').forEach(c => {
+                        c.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            
+            // Add event listener for theme toggle
+            document.getElementById('theme-toggle').addEventListener('click', toggleDarkMode);
+        });
+        
+        // Toggle dark mode
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+            
+            const toggleBtn = document.getElementById('theme-toggle');
+            toggleBtn.textContent = isDarkMode ? '☀️ Light Mode' : '🌙 Dark Mode';
+            toggleBtn.style.backgroundColor = isDarkMode ? '#333' : 'white';
+            toggleBtn.style.color = isDarkMode ? 'white' : 'black';
+            
+            // Update chart styles for dark mode
+            updateChartsForDarkMode();
+        }
+        
+        // Update chart styles for dark mode
+        function updateChartsForDarkMode() {
+            // Update all charts with appropriate text colors for dark mode
+            Object.values(charts).forEach(chart => {
+                if (!chart) return;
+                
+                // Update axis label and tick colors
+                if (chart.options.scales) {
+                    Object.values(chart.options.scales).forEach(scale => {
+                        if (scale.ticks) {
+                            scale.ticks.color = isDarkMode ? 'white' : '#666';
+                        }
+                        if (scale.title) {
+                            scale.title.color = isDarkMode ? 'white' : '#666';
+                        }
+                        if (scale.grid) {
+                            scale.grid.color = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+                        }
+                    });
+                }
+                
+                // Update plugin options
+                if (chart.options.plugins) {
+                    // Update title color
+                    if (chart.options.plugins.title) {
+                        chart.options.plugins.title.color = isDarkMode ? 'white' : '#333';
+                    }
+                    
+                    // Update legend text color
+                    if (chart.options.plugins.legend) {
+                        chart.options.plugins.legend.labels = {
+                            color: isDarkMode ? 'white' : '#666'
+                        };
+                    }
+                    
+                    // Update datalabels color for better visibility
+                    if (chart.options.plugins.datalabels) {
+                        if (!chart.options.plugins.datalabels.originalColor) {
+                            chart.options.plugins.datalabels.originalColor = chart.options.plugins.datalabels.color;
+                        }
+                        
+                        // For radar chart
+                        if (chart.config.type === 'radar') {
+                            chart.options.plugins.datalabels.color = isDarkMode ? 'white' : '#333';
+                        }
+                        // For other chart types, adjust based on background
+                        else if (chart.config.type === 'bar' || chart.config.type === 'line') {
+                            // Check if the datalabels are on dark background
+                            if (chart.options.plugins.datalabels.align === 'top' || 
+                                chart.options.plugins.datalabels.align === 'end') {
+                                chart.options.plugins.datalabels.color = isDarkMode ? 'white' : '#333';
+                            }
+                        }
+                    }
+                }
+                
+                // Update radar chart specific options
+                if (chart.config.type === 'radar') {
+                    if (chart.options.scales && chart.options.scales.r) {
+                        chart.options.scales.r.pointLabels.color = isDarkMode ? 'white' : '#222';
+                        chart.options.scales.r.angleLines.color = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+                        chart.options.scales.r.grid.color = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+                    }
+                }
+                
+                chart.update();
+            });
+        }
+        
+        // Filter dashboard by state
+        function filterDashboardByState(state) {
+            activeStateFilter = state;
+            
+            // Show/hide state sections in district charts
+            document.querySelectorAll('.state-section').forEach(section => {
+                if (state === 'all' || section.dataset.state === state) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+            
+            // Update all charts to highlight the selected state
+            updateChartsForStateFilter(state);
+        }
+        
+        // Update charts for state filter
+        function updateChartsForStateFilter(state) {
+            // Update sectoral chart
+            if (charts.sectoralChart) {
+                charts.sectoralChart.data.datasets.forEach((dataset, i) => {
+                    dataset.backgroundColor = charts.sectoralChart.data.labels.map(label => {
+                        if (state === 'all' || label === state) {
+                            if (i === 0) return colors.agriculture;
+                            if (i === 1) return colors.manufacturing;
+                            return colors.services;
+                        }
+                        return 'rgba(200, 200, 200, 0.3)';
+                    });
+                });
+                charts.sectoralChart.update();
+            }
+            
+            // Update inequality chart
+            if (charts.inequalityChart) {
+                charts.inequalityChart.data.datasets.forEach(dataset => {
+                    dataset.backgroundColor = charts.inequalityChart.data.labels.map(label => {
+                        if (state === 'all' || label === state) {
+                            return dataset.originalColor;
+                        }
+                        return 'rgba(200, 200, 200, 0.3)';
+                    });
+                });
+                charts.inequalityChart.update();
+            }
+            
+            // Update economic chart
+            if (charts.economicChart) {
+                charts.economicChart.data.datasets.forEach(dataset => {
+                    dataset.backgroundColor = charts.economicChart.data.labels.map(label => {
+                        if (state === 'all' || label === state) {
+                            return dataset.originalColor;
+                        }
+                        return 'rgba(200, 200, 200, 0.3)';
+                    });
+                });
+                charts.economicChart.update();
+            }
+            
+            // Update urbanization chart
+            if (charts.urbanizationChart) {
+                charts.urbanizationChart.data.datasets[0].backgroundColor = charts.urbanizationChart.data.labels.map(label => {
+                    if (state === 'all' || label === state) {
+                        if (label === 'Tamil Nadu') return colors.tnColor;
+                        if (label === 'Karnataka') return colors.kaColor;
+                        return colors.mhColor;
+                    }
+                    return 'rgba(200, 200, 200, 0.3)';
+                });
+                charts.urbanizationChart.update();
+            }
+            
+            // Update revenue investment chart
+            if (charts.revenueInvestmentChart) {
+                charts.revenueInvestmentChart.data.datasets.forEach(dataset => {
+                    dataset.backgroundColor = charts.revenueInvestmentChart.data.labels.map(label => {
+                        if (state === 'all' || label === state) {
+                            return dataset.originalColor;
+                        }
+                        return 'rgba(200, 200, 200, 0.3)';
+                    });
+                });
+                charts.revenueInvestmentChart.update();
+            }
+        }
+        
+        // Update metric cards based on selected metric
+        function updateMetricCards(metric) {
+            const metricCards = document.querySelectorAll('.metric-card');
+            
+            if (metric === 'gdp') {
+                metricCards[0].querySelector('h4').textContent = 'Tamil Nadu GDP Growth';
+                metricCards[0].querySelector('.metric-value').textContent = '13.71%';
+                
+                metricCards[1].querySelector('h4').textContent = 'Maharashtra GDP Growth';
+                metricCards[1].querySelector('.metric-value').textContent = '13.30%';
+                
+                metricCards[2].querySelector('h4').textContent = 'Karnataka GDP Growth';
+                metricCards[2].querySelector('.metric-value').textContent = '8.30%';
+            } else {
+                metricCards[0].querySelector('h4').textContent = 'Tamil Nadu Per Capita Income';
+                metricCards[0].querySelector('.metric-value').textContent = '₹350,695';
+                
+                metricCards[1].querySelector('h4').textContent = 'Maharashtra Per Capita Income';
+                metricCards[1].querySelector('.metric-value').textContent = '₹355,692';
+                
+                metricCards[2].querySelector('h4').textContent = 'Karnataka Per Capita Income';
+                metricCards[2].querySelector('.metric-value').textContent = '₹332,926';
+            }
+        }
+
+        // 1. Sectoral Composition Chart
+        function createSectoralChart() {
+            const ctx = document.getElementById('sectoral-chart').getContext('2d');
+            
+            const states = Object.keys(stateIndicators);
+            const agriculture = states.map(state => stateIndicators[state]['Agriculture (%)']);
+            const manufacturing = states.map(state => stateIndicators[state]['Manufacturing (%)']);
+            const services = states.map(state => stateIndicators[state]['Services (%)']);
+            
+            charts.sectoralChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: states,
+                    datasets: [
+                        {
+                            label: 'Agriculture',
+                            data: agriculture,
+                            backgroundColor: colors.agriculture,
+                            originalColor: colors.agriculture,
+                            borderColor: 'rgba(255, 179, 0, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Manufacturing',
+                            data: manufacturing,
+                            backgroundColor: colors.manufacturing,
+                            originalColor: colors.manufacturing,
+                            borderColor: 'rgba(3, 155, 229, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Services',
+                            data: services,
+                            backgroundColor: colors.services,
+                            originalColor: colors.services,
+                            borderColor: 'rgba(156, 39, 176, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw + '%';
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Economic Sector Distribution by State',
+                            font: {
+                                size: 16
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        },
+                        datalabels: {
+                            display: true,
+                            color: 'white',
+                            font: {
+                                weight: 'bold'
+                            },
+                            formatter: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'State',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Percentage (%)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. District Economic Inequality Chart
+        function createInequalityChart() {
+            const ctx = document.getElementById('inequality-chart').getContext('2d');
+            
+            const states = Object.keys(giniData);
+            const gddpGini = states.map(state => giniData[state]['GDDP Gini']);
+            const pciGini = states.map(state => giniData[state]['PCI Gini']);
+            
+            // Create background colors based on state
+            const gddpColors = states.map(state => {
+                if (state === 'Tamil Nadu') return colors.tnColor;
+                else if (state === 'Karnataka') return colors.kaColor;
+                else return colors.mhColor;
+            });
+            
+            const pciColors = states.map(state => {
+                if (state === 'Tamil Nadu') return colors.tnColorLight;
+                else if (state === 'Karnataka') return colors.kaColorLight;
+                else return colors.mhColorLight;
+            });
+            
+            charts.inequalityChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: states,
+                    datasets: [
+                        {
+                            label: 'GDDP Inequality',
+                            data: gddpGini,
+                            backgroundColor: gddpColors,
+                            originalColor: gddpColors,
+                            borderColor: gddpColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Per Capita Income Inequality',
+                            data: pciGini,
+                            backgroundColor: pciColors,
+                            originalColor: pciColors,
+                            borderColor: pciColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw.toFixed(4);
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Economic Inequality Across Districts (Gini Coefficient)',
+                            font: {
+                                size: 16
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        },
+                        datalabels: {
+                            display: true,
+                            color: 'white',
+                            font: {
+                                weight: 'bold',
+                                size: 11
+                            },
+                            formatter: function(value) {
+                                return value.toFixed(3);
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 0.6,
+                            title: {
+                                display: true,
+                                text: 'Gini Coefficient (lower is better)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'State',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Top Districts Charts (State-wise)
+        function createDistrictsCharts() {
+            const metricFilter = document.getElementById('metric-filter').value;
+            const metricKey = metricFilter === 'gdp' ? 'GDDP Current Prices (Cr.)' : 'Per Capita Income (Rs.)';
+            const metricLabel = metricFilter === 'gdp' ? 'GDDP (Cr. ₹)' : 'Per Capita Income (₹)';
+            
+            // Create chart for Tamil Nadu
+            createStateDistrictChart('tn-districts-chart', 'Tamil Nadu', metricKey, metricLabel, colors.tnColor);
+            
+            // Create chart for Maharashtra
+            createStateDistrictChart('mh-districts-chart', 'Maharashtra', metricKey, metricLabel, colors.mhColor);
+            
+            // Create chart for Karnataka
+            createStateDistrictChart('ka-districts-chart', 'Karnataka', metricKey, metricLabel, colors.kaColor);
+        }
+        
+        function createStateDistrictChart(canvasId, state, metricKey, metricLabel, color) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const districts = districtData[state].map(d => d.District);
+            const values = districtData[state].map(d => d[metricKey]);
+            
+            // Calculate percentage of total
+            const total = values.reduce((a, b) => a + b, 0);
+            const percentages = values.map(v => ((v / total) * 100).toFixed(1));
+            
+            // If chart already exists, destroy it
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+            
+            charts[canvasId] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: districts,
+                    datasets: [{
+                        label: metricLabel,
+                        data: values,
+                        backgroundColor: color,
+                        borderColor: color.replace('0.8', '1'),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const percentage = percentages[context.dataIndex];
+                                    return [
+                                        metricLabel + ': ' + value.toLocaleString(),
+                                        'Contribution to State: ' + percentage + '%'
+                                    ];
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: `Top 7 Districts by ${metricLabel} in ${state}`,
+                            font: {
+                                size: 16
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        },
+                        datalabels: {
+                            display: true,
+                            align: 'top',
+                            anchor: 'end',
+                            formatter: function(value, context) {
+                                return percentages[context.dataIndex] + '%';
+                            },
+                            font: {
+                                weight: 'bold',
+                                size: 12
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'District',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: metricLabel,
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666',
+                                callback: function(value) {
+                                    if (value >= 1000000) {
+                                        return (value / 1000000).toFixed(1) + 'M';
+                                    } else if (value >= 1000) {
+                                        return (value / 1000).toFixed(1) + 'K';
+                                    }
+                                    return value;
+                                }
+                            },
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 4. Economic Indicators Chart
+        function createEconomicChart() {
+            const ctx = document.getElementById('economic-chart').getContext('2d');
+            
+            const states = Object.keys(stateIndicators);
+            const perCapitaIncome = states.map(state => stateIndicators[state]['Per Capita Income (₹)'] / 1000); // Divide by 1000 for better scale
+            const gdpGrowth = states.map(state => stateIndicators[state]['GDP Growth Rate'] * 100); // Convert to percentage
+            
+            // Create background colors based on state
+            const barColors = states.map(state => {
+                if (state === 'Tamil Nadu') return colors.tnColor;
+                else if (state === 'Karnataka') return colors.kaColor;
+                else return colors.mhColor;
+            });
+            
+            charts.economicChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: states,
+                    datasets: [
+                        {
+                            label: 'Per Capita Income (₹ thousands)',
+                            data: perCapitaIncome,
+                            backgroundColor: barColors,
+                            originalColor: barColors,
+                            borderColor: barColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'GDP Growth Rate (%)',
+                            data: gdpGrowth,
+                            backgroundColor: 'rgba(0, 0, 0, 0)',
+                            borderColor: barColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 2,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataset.label.includes('Per Capita')) {
+                                        return context.dataset.label + ': ₹' + (context.raw * 1000).toLocaleString();
+                                    } else {
+                                        return context.dataset.label + ': ' + context.raw.toFixed(2) + '%';
+                                    }
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Economic Performance Indicators',
+                            font: {
+                                size: 16
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        },
+                        datalabels: {
+                            display: function(context) {
+                                return context.datasetIndex === 0; // Only show for bars
+                            },
+                            color: 'white',
+                            font: {
+                                weight: 'bold'
+                            },
+                            formatter: function(value) {
+                                return '₹' + value + 'K';
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'State',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Per Capita Income (₹ thousands)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            position: 'right',
+                            grid: {
+                                drawOnChartArea: false,
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            title: {
+                                display: true,
+                                text: 'GDP Growth Rate (%)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            max: 20,
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 5. Infrastructure Development Chart
+        function createInfrastructureChart() {
+            const ctx = document.getElementById('infrastructure-chart').getContext('2d');
+
+            charts.infrastructureChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Road Network', 'Railway Network', 'Airports', 'Investments'],
+                    datasets: [
+                        {
+                            label: 'Tamil Nadu',
+                            data: [95, 100, 70, 70],
+                            backgroundColor: 'rgba(109, 40, 217, 0.2)',
+                            borderColor: 'rgba(109, 40, 217, 1)',
+                            pointBackgroundColor: 'rgba(109, 40, 217, 1)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgba(109, 40, 217, 1)'
+                        },
+                        {
+                            label: 'Karnataka',
+                            data: [60, 65, 80, 60],
+                            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            pointBackgroundColor: 'rgba(16, 185, 129, 1)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgba(16, 185, 129, 1)'
+                        },
+                        {
+                            label: 'Maharashtra',
+                            data: [100, 93, 100, 100],
+                            backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            pointBackgroundColor: 'rgba(239, 68, 68, 1)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgba(239, 68, 68, 1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Infrastructure Development Comparison',
+                            font: {
+                                size: 16
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label;
+                                    const index = context.dataIndex;
+                                    const metric = context.label;
+
+                                    const metrics = {
+                                        'Tamil Nadu': {
+                                            'Road Network': '2,61,000 km',
+                                            'Railway Network': '5,952 km',
+                                            'Airports': '8',
+                                            'Investments': '₹2.4 billion'
+                                        },
+                                        'Karnataka': {
+                                            'Road Network': '1,52,489 km',
+                                            'Railway Network': '4,089 km',
+                                            'Airports': '9',
+                                            'Investments': '₹1.15 billion'
+                                        },
+                                        'Maharashtra': {
+                                            'Road Network': '2,67,452 km',
+                                            'Railway Network': '5,987 km',
+                                            'Airports': '10',
+                                            'Investments': '₹3.78 billion'
+                                        }
+                                    };
+
+                                    return `${label}: ${metrics[label][metric]}`;
+                                }
+                            }
+                        },
+                        datalabels: {
+        display: function() { return false; } // ✅ safest format, no syntax error
+    }
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            angleLines: { 
+                                display: true,
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: { 
+                                display: false,
+                                stepSize: 20,
+                                font: {
+                                    size: 0
+                                },
+                                color: 'transparent'
+                            },
+                            grid: {
+                                display: true,
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            pointLabels: {
+                                display: true,
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                padding: 20,
+                                color: isDarkMode ? 'white' : '#222'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 6. Tax Revenue vs Infrastructure Investment Chart
+        function createRevenueInvestmentChart() {
+            const ctx = document.getElementById('revenue-investment-chart').getContext('2d');
+            
+            const states = Object.keys(stateIndicators);
+            const taxRevenue = states.map(state => stateIndicators[state]['Own Tax Revenue (₹ Cr)'] / 1000); // Convert to thousands
+            const investment = states.map(state => stateIndicators[state]['Infrastructure Investment (Billion)'] * 10); // Scale for better visualization
+            
+            // Create background colors based on state
+            const barColors = states.map(state => {
+                if (state === 'Tamil Nadu') return colors.tnColor;
+                else if (state === 'Karnataka') return colors.kaColor;
+                else return colors.mhColor;
+            });
+            
+            const lineColors = states.map(state => {
+                if (state === 'Tamil Nadu') return colors.tnColorLight;
+                else if (state === 'Karnataka') return colors.kaColorLight;
+                else return colors.mhColorLight;
+            });
+            
+            charts.revenueInvestmentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: states,
+                    datasets: [
+                        {
+                            label: 'Tax Revenue (₹ thousands Cr)',
+                            data: taxRevenue,
+                            backgroundColor: barColors,
+                            originalColor: barColors,
+                            borderColor: barColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Infrastructure Investment (₹ billion)',
+                            data: investment,
+                            backgroundColor: 'rgba(0, 0, 0, 0)',
+                            borderColor: lineColors,
+                            borderWidth: 2,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataset.label.includes('Tax Revenue')) {
+                                        return context.dataset.label + ': ₹' + context.raw.toFixed(1) + ' thousand Cr';
+                                    } else {
+                                        return context.dataset.label + ': ₹' + (context.raw / 10).toFixed(2) + ' billion';
+                                    }
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Tax Revenue vs Infrastructure Investment',
+                            font: {
+                                size: 16
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        },
+                        datalabels: {
+                            display: function(context) {
+                                return context.datasetIndex === 0; // Only show for bars
+                            },
+                            color: 'white',
+                            font: {
+                                weight: 'bold'
+                            },
+                            formatter: function(value) {
+                                return '₹' + value.toFixed(0) + 'K Cr';
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'State',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Tax Revenue (₹ thousands Cr)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            position: 'right',
+                            grid: {
+                                drawOnChartArea: false,
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Infrastructure Investment (₹ billion × 10)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 7. Urbanization and Industrial Development Chart
+        function createUrbanizationChart() {
+            const ctx = document.getElementById('urbanization-chart').getContext('2d');
+            
+            const states = Object.keys(stateIndicators);
+            const urbanization = states.map(state => stateIndicators[state]['Urbanization Rate (%)']);
+            const industries = states.map(state => stateIndicators[state]['No. of Industries'] / 1000); // Convert to thousands
+
+            // Create background colors based on state
+            const barColors = states.map(state => {
+                if (state === 'Tamil Nadu') return colors.tnColor;
+                else if (state === 'Karnataka') return colors.kaColor;
+                else return colors.mhColor;
+            });
+
+            charts.urbanizationChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: states,
+                    datasets: [
+                        {
+                            label: 'Number of Industries (thousands)',
+                            data: industries,
+                            backgroundColor: barColors,
+                            originalColor: barColors,
+                            borderColor: barColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Urbanization Rate (%)',
+                            data: urbanization,
+                            backgroundColor: 'rgba(0, 0, 0, 0)',
+                            borderColor: barColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 2,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataset.label.includes('Industries')) {
+                                        return context.dataset.label + ': ' + (context.raw * 1000).toLocaleString();
+                                    } else {
+                                        return context.dataset.label + ': ' + context.raw + '%';
+                                    }
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Urbanization Rate vs Industrial Development',
+                            font: {
+                                size: 16
+                            },
+                            color: isDarkMode ? 'white' : '#333'
+                        },
+                        datalabels: {
+                            display: function(context) {
+                                return context.datasetIndex === 0; // Only show for bars
+                            },
+                            color: 'white',
+                            font: {
+                                weight: 'bold'
+                            },
+                            formatter: function(value) {
+                                return (value * 1000).toLocaleString();
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'State',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Number of Industries (thousands)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            grid: {
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            position: 'right',
+                            grid: {
+                                drawOnChartArea: false,
+                                color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                            },
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Urbanization Rate (%)',
+                                color: isDarkMode ? 'white' : '#666'
+                            },
+                            ticks: {
+                                color: isDarkMode ? 'white' : '#666'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
